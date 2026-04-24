@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevConsole | Glitter Dark</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fira+Code&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="stars"></div>
+    <div class="twinkle"></div>
+
+    <div class="mini-app">
+        <header class="app-header">
+            <div class="status-dot"></div>
+            <h1>DevConsole <span class="badge">PRO</span></h1>
+            <button class="copy-icon" onclick="copyJSON()">📋</button>
+        </header>
+
+        <div class="stats-bar">
+            <div class="stat"><span>Trees</span> <strong id="stat-trees">0</strong></div>
+            <div class="stat"><span>Cycles</span> <strong id="stat-cycles" class="danger">0</strong></div>
+            <div class="stat"><span>Root</span> <strong id="stat-root">N/A</strong></div>
+        </div>
+
+        <div class="main-body">
+            <textarea id="inputData" placeholder='{ "data": ["A->B", "A->C"] }'></textarea>
+            <button onclick="submitData()" id="submitBtn">⚡ Execute Process</button>
+        </div>
+
+        <div class="results-pane">
+            <div class="tab-switcher">
+                <button id="btn-map" class="active" onclick="setView('map')">Tree Map</button>
+                <button id="btn-json" onclick="setView('json')">Raw JSON</button>
+            </div>
+            
+            <div class="scroll-area">
+                <div id="map-view" class="pane active">
+                    <div id="tree-render" class="empty">Waiting for execution...</div>
+                </div>
+                <div id="json-view" class="pane">
+                    <pre id="json-render">{}</pre>
+                </div>
+            </div>
+        </div>
+
+        <footer class="app-footer">
+            vasavi_mandava_24042026
+        </footer>
+    </div>
+
+    <script>
+        function setView(v) {
+            document.getElementById('map-view').classList.toggle('active', v === 'map');
+            document.getElementById('json-view').classList.toggle('active', v === 'json');
+            document.getElementById('btn-map').classList.toggle('active', v === 'map');
+            document.getElementById('btn-json').classList.toggle('active', v === 'json');
+        }
+
+        async function submitData() {
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = "✨ MAGIC IN PROGRESS...";
+            try {
+                // Change to your Render URL for final deployment
+                const res = await fetch('http://localhost:3000/bfhl', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: document.getElementById('inputData').value
+                });
+                const data = await res.json();
+                
+                document.getElementById('stat-trees').innerText = data.summary.total_trees;
+                document.getElementById('stat-cycles').innerText = data.summary.total_cycles;
+                document.getElementById('stat-root').innerText = data.summary.largest_tree_root || "N/A";
+                document.getElementById('json-render').innerText = JSON.stringify(data, null, 2);
+                
+                const treeBox = document.getElementById('tree-render');
+                treeBox.innerHTML = "";
+                treeBox.classList.remove('empty');
+
+                data.hierarchies.forEach(h => {
+                    const div = document.createElement('div');
+                    div.className = 'tree-group';
+                    div.innerHTML = `<b class="root-label">Root ${h.root}</b>`;
+                    renderBranches(h.tree[h.root] || {}, div, 0);
+                    treeBox.appendChild(div);
+                });
+            } catch (e) { alert("Error: " + e.message); }
+            finally { btn.innerText = "⚡ Execute Process"; }
+        }
+
+        // Color palette for tree levels
+        const levelColors = ['#818cf8', '#fb7185', '#34d399', '#fbbf24', '#a78bfa'];
+
+        function renderBranches(nodes, parent, level) {
+            const keys = Object.keys(nodes);
+            if (!keys.length) return;
+            const ul = document.createElement('ul');
+            keys.forEach(k => {
+                const li = document.createElement('li');
+                const color = levelColors[level % levelColors.length];
+                li.innerHTML = `<span class="node" style="border-color: ${color}; color: ${color}">${k}</span>`;
+                renderBranches(nodes[k], li, level + 1);
+                ul.appendChild(li);
+            });
+            parent.appendChild(ul);
+        }
+
+        function copyJSON() {
+            navigator.clipboard.writeText(document.getElementById('json-render').innerText);
+            alert("JSON Copied to Clipboard!");
+        }
+    </script>
+</body>
+</html>
